@@ -26,7 +26,7 @@
       context: ./api
       dockerfile: Dockerfile
       target: runtime
-    image: ${DOCKERHUB_USERNAME:-kodepromo}/kodepromo-api:${IMAGE_TAG:-latest}
+    image: ${DOCKERHUB_USERNAME:-ahmadnurabid}/kodepromo-api:${IMAGE_TAG:-latest}
     container_name: kodepromo-api
     restart: unless-stopped
     environment:
@@ -60,7 +60,7 @@
     build:
       context: ./ecommerce-demo
       dockerfile: Dockerfile
-    image: ${DOCKERHUB_USERNAME:-kodepromo}/kodepromo-demo:${IMAGE_TAG:-latest}
+    image: ${DOCKERHUB_USERNAME:-ahmadnurabid}/kodepromo-demo:${IMAGE_TAG:-latest}
     container_name: kodepromo-demo
     restart: unless-stopped
     environment:
@@ -68,7 +68,7 @@
       KODEPROMO_API_URL: ${KODEPROMO_API_URL:-http://api:8000}
       KODEPROMO_API_KEY: ${KODEPROMO_API_KEY:-}
     ports:
-      - "${DEMO_APP_PORT:-8080}:${DEMO_APP_PORT:-8080}"
+      - "${DEMO_HOST_PORT:-8081}:${DEMO_APP_PORT:-8080}"
     depends_on:
       api:
         condition: service_healthy
