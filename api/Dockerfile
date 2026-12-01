@@ -28,6 +28,7 @@ COPY . .
 RUN composer dump-autoload --optimize
 
 FROM deps AS test
+ENV APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
 RUN php artisan test
 
 FROM php:8.4-cli-alpine AS runtime
@@ -42,7 +43,6 @@ RUN apk add --no-cache \
 
 COPY --from=deps /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
 COPY --from=deps /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
-COPY --from=deps /usr/bin/composer /usr/bin/composer
 COPY --from=deps /var/www/html/vendor /var/www/html/vendor
 COPY --from=deps /var/www/html /var/www/html
 
