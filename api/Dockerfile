@@ -35,9 +35,9 @@ FROM php:8.4-cli-alpine AS runtime
 WORKDIR /var/www/html
 
 RUN apk add --no-cache \
-    libzip \
+    icu-data-full \
     oniguruma \
-    icu-libs \
+    libzip \
     mysql-client \
     curl
 
