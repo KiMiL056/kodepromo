@@ -12,6 +12,7 @@ pipeline {
         API_IMAGE      = "${DOCKERHUB_USER}/kodepromo-api"
         DEMO_IMAGE     = "${DOCKERHUB_USER}/kodepromo-demo"
         COMPOSE_FILE   = 'docker-compose.yml'
+        PATH           = "C:\\Program Files\\Docker\\Docker\\resources\\bin;${env.PATH}"
     }
 
     stages {
@@ -30,6 +31,7 @@ pipeline {
         stage('Test') {
             steps {
                 bat """
+                    docker info >nul 2>&1 || (echo Docker Desktop tidak berjalan atau tidak dapat diakses && exit /b 1)
                     docker build --target test -t kodepromo-api:test-%BUILD_NUMBER% ./api
                     docker rmi -f kodepromo-api:test-%BUILD_NUMBER% >nul 2>&1 || exit /b 0
                 """
