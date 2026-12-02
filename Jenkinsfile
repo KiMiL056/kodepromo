@@ -1,53 +1,122 @@
 pipeline {
     agent any
 
+    options {
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+        disableConcurrentBuilds()
+    }
+
     environment {
-        PATH = "C:\\Users\\asus\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;${env.PATH}"
-        REPO_URL = 'https://github.com/KiMiL056/kodepromo.git'
-        BRANCH_NAME = 'feat/phase4-docker'
-        GIT_CRED_ID = 'github-kodepromo-credentials'
-        DOCKER_CRED_ID = 'dockerhub-credentials'
-        DOCKER_USER = 'ahmadnurabid'
+        DOCKERHUB_USER = 'abdieeuh'
+        API_IMAGE      = "${DOCKERHUB_USER}/kodepromo-api"
+        DEMO_IMAGE     = "${DOCKERHUB_USER}/kodepromo-demo"
+        COMPOSE_FILE   = 'docker-compose.yml'
     }
 
     stages {
         stage('Checkout') {
             steps {
-                git branch: "${BRANCH_NAME}",
-                    credentialsId: "${GIT_CRED_ID}",
-                    url: "${REPO_URL}"
+                checkout scm
+                script {
+                    env.GIT_SHORT_COMMIT = sh(
+                        script: 'git rev-parse --short HEAD',
+                        returnStdout: true
+                    ).trim()
+                }
             }
         }
 
-        stage('Build Docker Images') {
+        stage('Test') {
             steps {
-                bat """
-                    docker --version
-                    docker build --target runtime -t ${DOCKER_USER}/kodepromo-api:${BUILD_NUMBER} -t ${DOCKER_USER}/kodepromo-api:latest ./api
-                    docker build -t ${DOCKER_USER}/kodepromo-demo:${BUILD_NUMBER} -t ${DOCKER_USER}/kodepromo-demo:latest ./ecommerce-demo
+                sh """
+                    docker build --target test -t kodepromo-api:test-${BUILD_NUMBER} ./api
+                    docker rmi -f kodepromo-api:test-${BUILD_NUMBER} || true
                 """
             }
         }
 
-        stage('Push to Docker Hub') {
+        stage('Build Images') {
             steps {
-                withCredentials([usernamePassword(credentialsId: "${DOCKER_CRED_ID}", usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
-                    bat """
-                        echo %DH_PASS%| docker login -u %DH_USER% --password-stdin
-                        docker push ${DOCKER_USER}/kodepromo-api:${BUILD_NUMBER}
-                        docker push ${DOCKER_USER}/kodepromo-api:latest
-                        docker push ${DOCKER_USER}/kodepromo-demo:${BUILD_NUMBER}
-                        docker push ${DOCKER_USER}/kodepromo-demo:latest
-                        docker logout
+                sh """
+                    docker build \
+                        --target runtime \
+                        -t ${API_IMAGE}:${BUILD_NUMBER}-${GIT_SHORT_COMMIT} \
+                        -t ${API_IMAGE}:latest \
+                        ./api
+
+                    docker build \
+                        -t ${DEMO_IMAGE}:${BUILD_NUMBER}-${GIT_SHORT_COMMIT} \
+                        -t ${DEMO_IMAGE}:latest \
+                        ./ecommerce-demo
+                """
+            }
+        }
+
+        stage('Push Images') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DH_USER',
+                    passwordVariable: 'DH_PASS'
+                )]) {
+                    sh """
+                        echo "\$DH_PASS" | docker login -u "\$DH_USER" --password-stdin
+                        docker push ${API_IMAGE}:${BUILD_NUMBER}-${GIT_SHORT_COMMIT}
+                        docker push ${API_IMAGE}:latest
+                        docker push ${DEMO_IMAGE}:${BUILD_NUMBER}-${GIT_SHORT_COMMIT}
+                        docker push ${DEMO_IMAGE}:latest
                     """
                 }
+            }
+        }
+
+        stage('Approval') {
+            steps {
+                // Sesuaikan submitter dengan user/role penanggung jawab approval K08 bila diperlukan
+                input message: "Setujui deployment KodePromo build #${BUILD_NUMBER} (${GIT_SHORT_COMMIT})?",
+                      ok: 'Approve & Deploy'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sh """
+                    export DOCKERHUB_USERNAME=${DOCKERHUB_USER}
+                    export IMAGE_TAG=${BUILD_NUMBER}-${GIT_SHORT_COMMIT}
+                    docker compose -f ${COMPOSE_FILE} pull
+                    docker compose -f ${COMPOSE_FILE} up -d --remove-orphans
+                """
+            }
+        }
+
+        stage('Smoke Test') {
+            steps {
+                sh """
+                    docker compose -f ${COMPOSE_FILE} ps
+                    for i in \$(seq 1 15); do
+                        if curl -sf http://localhost:8000/health > /dev/null; then
+                            echo "Smoke test /health OK"
+                            exit 0
+                        fi
+                        sleep 2
+                    done
+                    echo "Smoke test /health gagal"
+                    exit 1
+                """
             }
         }
     }
 
     post {
-        always {
-            bat 'docker logout || exit 0'
+        success {
+            echo "Pipeline KodePromo build #${BUILD_NUMBER} (${GIT_SHORT_COMMIT}) SUKSES."
+        }
+        failure {
+            echo "Pipeline KodePromo build #${BUILD_NUMBER} GAGAL."
+        }
+        aborted {
+            echo "Pipeline KodePromo build #${BUILD_NUMBER} DI-ABORT / DITOLAK pada tahap approval."
         }
     }
 }

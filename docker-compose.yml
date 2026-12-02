@@ -22,18 +22,14 @@
       start_period: 15s
 
   api:
-    build:
-      context: ./api
-      dockerfile: Dockerfile
-      target: runtime
     image: ${DOCKERHUB_USERNAME:-ahmadnurabid}/kodepromo-api:${IMAGE_TAG:-latest}
     container_name: kodepromo-api
     restart: unless-stopped
     environment:
       APP_NAME: ${APP_NAME:-KodePromo}
-      APP_ENV: ${APP_ENV:-local}
+      APP_ENV: ${APP_ENV:-production}
       APP_KEY: ${APP_KEY:-base64:dGVzdGtleXRoYXRpc2JhczY0ZW5jb2RlZDMyYnl0ZXM=}
-      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_DEBUG: ${APP_DEBUG:-false}
       APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Jakarta}
       APP_URL: ${APP_URL:-http://localhost:8000}
       DB_CONNECTION: ${DB_CONNECTION:-mysql}
@@ -57,9 +53,6 @@
       start_period: 20s
 
   ecommerce-demo:
-    build:
-      context: ./ecommerce-demo
-      dockerfile: Dockerfile
     image: ${DOCKERHUB_USERNAME:-ahmadnurabid}/kodepromo-demo:${IMAGE_TAG:-latest}
     container_name: kodepromo-demo
     restart: unless-stopped
