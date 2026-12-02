@@ -13,6 +13,7 @@ pipeline {
         DEMO_IMAGE     = "${DOCKERHUB_USER}/kodepromo-demo"
         COMPOSE_FILE   = 'docker-compose.yml'
         PATH           = "C:\\Program Files\\Docker\\Docker\\resources\\bin;${env.PATH}"
+        DOCKER_HOST = 'tcp://localhost:2375'
     }
 
     stages {
