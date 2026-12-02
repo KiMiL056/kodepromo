@@ -83,8 +83,8 @@ pipeline {
                     set "PATH=%DOCKER_BIN%;%PATH%"
                     set DOCKERHUB_USERNAME=%DOCKERHUB_USER%
                     set IMAGE_TAG=%BUILD_NUMBER%-%GIT_SHORT_COMMIT%
-                    docker compose -f %COMPOSE_FILE% pull
-                    docker compose -f %COMPOSE_FILE% up -d --remove-orphans
+                    docker-compose -f %COMPOSE_FILE% pull
+                    docker-compose -f %COMPOSE_FILE% up -d --remove-orphans
                 """
             }
         }
@@ -93,7 +93,7 @@ pipeline {
             steps {
                 bat """
                     set "PATH=%DOCKER_BIN%;%PATH%"
-                    docker compose -f %COMPOSE_FILE% ps
+                    docker-compose -f %COMPOSE_FILE% ps
                     powershell -NoProfile -Command "\$ok = \$false; for (\$i=1; \$i -le 15; \$i++) { try { \$r = Invoke-WebRequest -Uri 'http://localhost:8000/health' -UseBasicParsing -TimeoutSec 3; if (\$r.StatusCode -eq 200) { Write-Host 'Smoke test /health OK'; \$ok = \$true; break } } catch {} Start-Sleep -Seconds 2 }; if (-not \$ok) { Write-Error 'Smoke test /health gagal'; exit 1 }"
                 """
             }
