@@ -12,7 +12,8 @@ pipeline {
         API_IMAGE      = "${DOCKERHUB_USER}/kodepromo-api"
         DEMO_IMAGE     = "${DOCKERHUB_USER}/kodepromo-demo"
         COMPOSE_FILE   = 'docker-compose.yml'
-        PATH           = "C:\\Program Files\\Docker\\Docker\\resources\\bin;${env.PATH}"
+        DOCKER_BIN     = 'C:\\Program Files\\Docker\\Docker\\resources\\bin'
+        PATH           = "${DOCKER_BIN};C:\\ProgramData\\DockerDesktop\\version-bin;${env.Path ?: env.PATH}"
         DOCKER_HOST    = 'tcp://localhost:2375'
     }
 
@@ -32,6 +33,7 @@ pipeline {
         stage('Test') {
             steps {
                 bat """
+                    set "PATH=%DOCKER_BIN%;C:\\ProgramData\\DockerDesktop\\version-bin;%PATH%"
                     docker info
                     docker build --target test -t kodepromo-api:test-%BUILD_NUMBER% ./api
                     docker rmi -f kodepromo-api:test-%BUILD_NUMBER% >nul 2>&1 || exit /b 0
@@ -42,6 +44,7 @@ pipeline {
         stage('Build Images') {
             steps {
                 bat """
+                    set "PATH=%DOCKER_BIN%;C:\\ProgramData\\DockerDesktop\\version-bin;%PATH%"
                     docker build --target runtime -t %API_IMAGE%:%BUILD_NUMBER%-%GIT_SHORT_COMMIT% -t %API_IMAGE%:latest ./api
                     docker build -t %DEMO_IMAGE%:%BUILD_NUMBER%-%GIT_SHORT_COMMIT% -t %DEMO_IMAGE%:latest ./ecommerce-demo
                 """
@@ -56,6 +59,7 @@ pipeline {
                     passwordVariable: 'DH_PASS'
                 )]) {
                     bat """
+                        set "PATH=%DOCKER_BIN%;C:\\ProgramData\\DockerDesktop\\version-bin;%PATH%"
                         echo %DH_PASS% | docker login -u %DH_USER% --password-stdin
                         docker push %API_IMAGE%:%BUILD_NUMBER%-%GIT_SHORT_COMMIT%
                         docker push %API_IMAGE%:latest
@@ -76,6 +80,7 @@ pipeline {
         stage('Deploy') {
             steps {
                 bat """
+                    set "PATH=%DOCKER_BIN%;C:\\ProgramData\\DockerDesktop\\version-bin;%PATH%"
                     set DOCKERHUB_USERNAME=%DOCKERHUB_USER%
                     set IMAGE_TAG=%BUILD_NUMBER%-%GIT_SHORT_COMMIT%
                     docker compose -f %COMPOSE_FILE% pull
@@ -87,6 +92,7 @@ pipeline {
         stage('Smoke Test') {
             steps {
                 bat """
+                    set "PATH=%DOCKER_BIN%;C:\\ProgramData\\DockerDesktop\\version-bin;%PATH%"
                     docker compose -f %COMPOSE_FILE% ps
                     powershell -NoProfile -Command "\$ok = \$false; for (\$i=1; \$i -le 15; \$i++) { try { \$r = Invoke-WebRequest -Uri 'http://localhost:8000/health' -UseBasicParsing -TimeoutSec 3; if (\$r.StatusCode -eq 200) { Write-Host 'Smoke test /health OK'; \$ok = \$true; break } } catch {} Start-Sleep -Seconds 2 }; if (-not \$ok) { Write-Error 'Smoke test /health gagal'; exit 1 }"
                 """
