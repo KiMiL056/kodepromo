@@ -5,7 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$apiBaseUrl = rtrim(getenv('API_BASE_URL') ?: 'http://127.0.0.1:8000', '/');
+$apiBaseUrl = rtrim(getenv('API_BASE_URL') ?: (getenv('KODEPROMO_API_URL') ?: 'http://api:8000'), '/');
 $apiKey = getenv('API_KEY') ?: 'kp_demo_merchant_key_2026';
 
 $presetCustomers = [
